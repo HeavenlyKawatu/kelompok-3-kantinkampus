@@ -1,0 +1,57 @@
+asyncapi: 3.0.0
+info:
+  title: KantinKampus Event-Driven API
+  version: 1.0.0
+  description: Kontrak pertukaran event asinkron melalui RabbitMQ antara order-service dan notification-service.
+servers:
+  rabbitmq:
+    host: rabbitmq:5672
+    protocol: amqp
+    description: Broker RabbitMQ di dalam jaringan Docker Compose
+channels:
+  orderCreatedChannel:
+    address: order.created
+    messages:
+      orderCreatedMessage:
+        $ref: '#/components/messages/OrderCreated'
+operations:
+  publishOrderCreated:
+    action: send
+    channel:
+      $ref: '#/channels/orderCreatedChannel'
+    summary: order-service menerbitkan event saat pesanan baru berhasil dibuat
+  consumeOrderCreated:
+    action: receive
+    channel:
+      $ref: '#/channels/orderCreatedChannel'
+    summary: notification-service menerima event pesanan baru untuk mencatat notifikasi
+components:
+  messages:
+    OrderCreated:
+      name: OrderCreated
+      contentType: application/json
+      payload:
+        type: object
+        required: [event, order_id, username, menu_name, quantity, total_price, correlation_id]
+        properties:
+          event:
+            type: string
+            example: order.created
+          order_id:
+            type: integer
+            example: 1
+          username:
+            type: string
+            example: mahasiswa1
+          menu_name:
+            type: string
+            example: Nasi Goreng Spesial
+          quantity:
+            type: integer
+            example: 2
+          total_price:
+            type: number
+            example: 30000
+          correlation_id:
+            type: string
+            example: 9f8e7d6c-5b4a-3210-fedc-ba9876543210
