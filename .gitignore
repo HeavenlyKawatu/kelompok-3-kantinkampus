@@ -1,0 +1,18 @@
+# Rahasia & Environment Variables (JANGAN PERNAH DI-PUSH)
+.env
+
+# File Python & Virtual Environment
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Database SQLite lokal tiap service
+*.db
+*.sqlite3
+
+# File sistem operasi
+.DS_Store
+Thumbs.db
