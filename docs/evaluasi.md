@@ -1,0 +1,21 @@
+# Evaluasi Kualitas Sistem — Standar ISO/IEC 25010
+
+Dokumen ini berisi hasil evaluasi kualitas perangkat lunak sistem microservices **KantinKampus** berdasarkan delapan karakteristik kualitas pada standar **ISO/IEC 25010**.
+
+## 1. Ringkasan Hasil Evaluasi
+
+| Karakteristik Kualitas | Sub-Karakteristik Utama | Implementasi pada KantinKampus | Bukti & Hasil Pengujian | Status |
+| :--- | :--- | :--- | :--- | :---: |
+| **1. Functional Suitability** | Completeness, Correctness, Appropriateness | Pemisahan domain ke dalam `menu-service`, `order-service`, dan `notification-service` sesuai kontrak `openapi.yaml` dan `asyncapi.yaml`. | Seluruh alur utama (login, lihat menu, buat pesanan, validasi stok, dan kirim event `order.created`) berjalan sesuai spesifikasi. | Terpenuhi |
+| **2. Performance Efficiency** | Time Behaviour, Resource Utilization | Penggunaan framework asinkron **FastAPI** dan pemisahan proses notifikasi ke jalur event-driven **RabbitMQ** sehingga pembuatan pesanan tidak terhambat proses notifikasi. | Respons `POST /orders` tetap cepat dan rentang waktu antar-layanan terukur pada `docs/bukti/trace-jaeger.png`. | Terpenuhi |
+| **3. Compatibility** | Co-existence, Interoperability | Komunikasi antar-layanan menggunakan standar terbuka **REST/JSON** (HTTP) dan **AMQP 0-9-1** (RabbitMQ), serta orkestrasi jaringan terisolasi via Docker Compose. | `order-service` berhasil berinteraksi dengan `menu-service` dan RabbitMQ tanpa konflik port maupun dependensi. | Terpenuhi |
+| **4. Usability** | Learnability, Operability, User Error Protection | Dokumentasi interaktif otomatis Swagger UI (`/docs`) pada setiap service, panduan `docs/quickstart.md`, serta pesan error terstruktur RFC 9457 (`docs/errors.md`). | Pengembang maupun penguji dapat menjalankan sistem dengan satu perintah `docker compose up` dan memahami penyebab error HTTP secara jelas. | Terpenuhi |
+| **5. Reliability** | Availability, Fault Tolerance, Recoverability | Penerapan *timeout*, *retry*, dan *fallback* (`503 Service Unavailable`) pada `order-service` saat `menu-service` tidak tersedia, serta *health check* container di `compose.yaml`. | Ketika `menu-service` dihentikan sementara (`docker compose stop menu-service`), `order-service` tidak mengalami *crash* dan mengembalikan respons error terstruktur. | Terpenuhi |
+| **6. Security** | Confidentiality, Integrity, Accountability | Autentikasi *stateless* berbasis **JWT (`HS256`)**, pemisahan otorisasi peran (`user` vs `admin`), penyimpanan kredensial sensitif di `.env`, serta pencatatan `X-Correlation-ID` pada log. | Permintaan tanpa token ditolak (`401 Unauthorized`), pengguna non-admin ditolak saat mengubah status pesanan (`403 Forbidden`), dan rahasia tidak tertulis di kode sumber. | Terpenuhi |
+| **7. Maintainability** | Modularity, Reusability, Analysability, Testability | Pemisahan kode tiap service ke dalam modul `main.py`, `security.py`, `errors.py`, dan `observability.py`, dilengkapi log JSON terstruktur serta *distributed tracing* Jaeger. | Pelacakan kendala lintas service dapat dilakukan cepat melalui pencocokan `correlation_id` (`docs/bukti/log-correlation-id.png`). | Terpenuhi |
+| **8. Portability** | Adaptability, Installability, Replaceability | Pengemasan setiap layanan menggunakan `Dockerfile` terpisah dan definisi infrastruktur deklaratif pada `compose.yaml`. | Sistem dapat dijalankan secara konsisten di lingkungan lokal Windows maupun Linux yang memiliki Docker Engine tanpa konfigurasi manual tambahan. | Terpenuhi |
+
+## 2. Temuan & Rencana Penyempurnaan
+
+1. **Penambahan Cakupan Pengujian Otomatis (`pytest`):** Pengujian fungsional dan ketahanan saat ini telah diverifikasi melalui Postman dan observasi container; ke depan seluruh skenario pengujian perlu diotomatisasi penuh di dalam pipeline `.github/workflows/ci.yml`.
+2. **Persistensi Antrean & Idempotensi Consumer:** Pada pengembangan lanjutan, `notification-service` perlu dilengkapi penyimpanan riwayat notifikasi berbasis database serta pengecekan *idempotency key* untuk mencegah duplikasi notifikasi saat pesan RabbitMQ dikirim ulang.
